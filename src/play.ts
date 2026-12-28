@@ -10,6 +10,9 @@ registerErrorHandlers();
 
 async function ensureCrossOriginIsolated(): Promise<boolean> {
     if (window.crossOriginIsolated) {
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js').then((r) => r.update()).catch(() => {});
+        }
         return true;
     }
     if (!('serviceWorker' in navigator)) {
@@ -17,6 +20,7 @@ async function ensureCrossOriginIsolated(): Promise<boolean> {
     }
     try {
         const reg = await navigator.serviceWorker.register('service-worker.js');
+        reg.update().catch(() => {});
         if (reg.installing || reg.waiting) {
             await new Promise<void>((resolve) => {
                 const sw = reg.installing || reg.waiting;

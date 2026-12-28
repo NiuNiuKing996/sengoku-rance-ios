@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sengoku-rance-pwa-v1';
+const CACHE_NAME = 'sengoku-rance-pwa-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -12,7 +12,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-function withIsolationHeaders(response) {
+async function buildIsolatedResponse(response) {
   if (!response || response.status === 0 || response.type === 'opaque') {
     return response;
   }
@@ -20,7 +20,9 @@ function withIsolationHeaders(response) {
   headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
   headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
-  return new Response(response.body, {
+  // Avoid Safari/WebKit ReadableStream tee/clone bug by buffering bytes cleanly.
+  const body = await response.arrayBuffer();
+  return new Response(body, {
     status: response.status,
     statusText: response.statusText,
     headers,
@@ -47,7 +49,7 @@ async function serveOpfsManual(relativePath) {
     if (file.type) {
       headers['Content-Type'] = file.type;
     }
-    return new Response(file.stream(), { headers });
+    return new Response(await file.arrayBuffer(), { headers });
   } catch (error) {
     console.error(`OPFS file not found: ${relativePath}`, error);
     return new Response('File not found', { status: 404 });
@@ -57,6 +59,7 @@ async function serveOpfsManual(relativePath) {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+  if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return;
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
@@ -69,22 +72,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first strategy with offline cache fallback and COOP/COEP headers.
   event.respondWith(
     (async () => {
       try {
-        const networkResponse = await fetch(req);
-        if (networkResponse && networkResponse.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          cache.put(req, networkResponse.clone());
+        const fetchReq = req.mode === 'navigate'
+          ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+          : new Request(req.url, { credentials: 'same-origin' });
+        const networkResponse = await fetch(fetchReq);
+        const isolated = await buildIsolatedResponse(networkResponse);
+        if (isolated && isolated.ok) {
+          try {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(req.url, isolated.clone());
+          } catch (cacheErr) {
+            console.warn('Cache put skipped:', cacheErr);
+          }
         }
-        return withIsolationHeaders(networkResponse);
+        return isolated;
       } catch (err) {
-        const cached = await caches.match(req);
+        const cached = await caches.match(req.url) || await caches.match(req);
         if (cached) {
-          return withIsolationHeaders(cached);
+          return buildIsolatedResponse(cached);
         }
-        throw err;
+        console.error('SW fetch failed:', req.url, err);
+        return new Response('Network error', { status: 503, statusText: 'Service Unavailable' });
       }
     })()
   );
