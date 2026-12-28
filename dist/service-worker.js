@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sengoku-rance-pwa-v3';
+const CACHE_NAME = 'sengoku-rance-pwa-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -60,6 +60,7 @@ async function serveOpfsManual(relativePath) {
 
 function isCacheFirstAsset(pathname) {
   return pathname.endsWith('.wasm') ||
+    pathname.endsWith('/xsystem4.js') ||
     pathname.endsWith('.otf') ||
     pathname.endsWith('.ttf') ||
     pathname.includes('/fonts/') ||

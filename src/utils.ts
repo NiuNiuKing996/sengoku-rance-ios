@@ -12,9 +12,11 @@ export const OPFS_GAMEDIR = 'game';
 export function registerErrorHandlers() {
     window.addEventListener('error', (evt: ErrorEvent) => {
         const { message, filename, lineno, colno, error } = evt;
-        console.error(error);
-        addToast(dictionary.error_occurred + '\n' + message, 'error');
-        gtag('event', 'Error', { Message: message, Filename: filename, Lineno: lineno, Colno: colno, Error: error });
+        console.error(error || evt);
+        const detail = (error && error.message) || message || 'Unknown error';
+        const loc = filename ? ` (${basename(filename)}:${lineno}:${colno})` : '';
+        addToast(dictionary.error_occurred + '\n' + detail + loc, 'error');
+        gtag('event', 'Error', { Message: detail, Filename: filename, Lineno: lineno, Colno: colno, Error: error });
     }, { once: true });
 
     window.addEventListener('unhandledrejection', (evt) => {
@@ -23,8 +25,11 @@ export function registerErrorHandlers() {
             let { name, message, stack } = reason;
             addToast(dictionary.error_occurred + '\n' + message, 'error');
             gtag('event', 'UnhandledRejection', { Name: name, Message: message, Stack: stack });
+        } else if (reason && typeof reason === 'object' && 'message' in reason) {
+            const msg = String((reason as any).message || reason);
+            addToast(dictionary.error_occurred + '\n' + msg, 'error');
         } else {
-            gtag('event', 'UnhandledRejection', { Name: reason.constructor.name, Reason: reason });
+            addToast(dictionary.error_occurred + '\n' + String(reason), 'error');
         }
     });
 }

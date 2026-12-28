@@ -46,10 +46,13 @@ async function ensureCrossOriginIsolated(): Promise<boolean> {
 function initTouchToolbar() {
     const toolbar = $('#touch-toolbar');
     const toggleBtn = $('#toolbar-toggle');
+    const mouseBtn = $('#btn-mouse');
     const rclickBtn = $('#btn-rclick');
     const ctrlBtn = $('#btn-ctrl');
     const menuBtn = $('#btn-menu');
-    if (!toolbar || !toggleBtn || !rclickBtn || !ctrlBtn || !menuBtn) return;
+    const touchpad = $('#touchpad-overlay');
+    const cursorEl = $('#virtual-cursor');
+    if (!toolbar || !toggleBtn || !mouseBtn || !rclickBtn || !ctrlBtn || !menuBtn || !touchpad || !cursorEl) return;
 
     toolbar.hidden = false;
 
@@ -57,6 +60,125 @@ function initTouchToolbar() {
     for (const evtName of ['touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'pointerdown', 'pointerup']) {
         toolbar.addEventListener(evtName, (e) => e.stopPropagation());
     }
+
+    const canvas = $('#canvas') as HTMLCanvasElement;
+    let mouseMode = localStorage.getItem('xsystem4_mouse_mode') === '1';
+    let cursorX = window.innerWidth / 2;
+    let cursorY = window.innerHeight / 2;
+
+    const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+    const updateCursorEl = () => {
+        cursorEl.style.left = `${Math.round(cursorX)}px`;
+        cursorEl.style.top = `${Math.round(cursorY)}px`;
+    };
+    const dispatchMouse = (type: string, button: number, buttons: number, x: number, y: number) => {
+        canvas.dispatchEvent(new MouseEvent(type, {
+            button,
+            buttons,
+            clientX: Math.round(x),
+            clientY: Math.round(y),
+            bubbles: true,
+            cancelable: true,
+        }));
+    };
+    const triggerClick = (button: number, x: number, y: number, holdMs = 120) => {
+        const mask = button === 2 ? 2 : 1;
+        dispatchMouse('mousemove', 0, 0, x, y);
+        dispatchMouse('mousedown', button, mask, x, y);
+        setTimeout(() => {
+            dispatchMouse('mouseup', button, 0, x, y);
+        }, holdMs);
+    };
+
+    const setMouseMode = (enabled: boolean) => {
+        mouseMode = enabled;
+        localStorage.setItem('xsystem4_mouse_mode', enabled ? '1' : '0');
+        mouseBtn.classList.toggle('active', enabled);
+        touchpad.hidden = !enabled;
+        cursorEl.hidden = !enabled;
+        if (enabled) {
+            const rect = canvas.getBoundingClientRect();
+            cursorX = clamp(cursorX, rect.left, rect.right);
+            cursorY = clamp(cursorY, rect.top, rect.bottom);
+            updateCursorEl();
+            dispatchMouse('mousemove', 0, 0, cursorX, cursorY);
+        }
+    };
+    setMouseMode(mouseMode);
+
+    // Virtual touchpad gesture recognizer
+    let activeTouchId: number | null = null;
+    let startX = 0, startY = 0, lastX = 0, lastY = 0;
+    let totalMove = 0;
+    let touchStartTime = 0;
+    let maxFingers = 0;
+    let lastTwoFingerY = 0;
+    const SENSITIVITY = 1.35;
+
+    touchpad.addEventListener('touchstart', (e: TouchEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.shell?.resumeAudioContext();
+        maxFingers = Math.max(maxFingers, e.touches.length);
+        if (e.touches.length === 1) {
+            const t = e.touches[0];
+            activeTouchId = t.identifier;
+            startX = lastX = t.clientX;
+            startY = lastY = t.clientY;
+            totalMove = 0;
+            touchStartTime = performance.now();
+        } else if (e.touches.length === 2) {
+            lastTwoFingerY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        }
+    }, { passive: false });
+
+    touchpad.addEventListener('touchmove', (e: TouchEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.touches.length === 1 && activeTouchId !== null && maxFingers === 1) {
+            const t = Array.from(e.touches).find(tt => tt.identifier === activeTouchId);
+            if (!t) return;
+            const dx = t.clientX - lastX;
+            const dy = t.clientY - lastY;
+            lastX = t.clientX;
+            lastY = t.clientY;
+            totalMove += Math.hypot(dx, dy);
+            const rect = canvas.getBoundingClientRect();
+            cursorX = clamp(cursorX + dx * SENSITIVITY, rect.left, rect.right);
+            cursorY = clamp(cursorY + dy * SENSITIVITY, rect.top, rect.bottom);
+            updateCursorEl();
+            dispatchMouse('mousemove', 0, 0, cursorX, cursorY);
+        } else if (e.touches.length === 2) {
+            const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            const dy = midY - lastTwoFingerY;
+            if (Math.abs(dy) > 18) {
+                canvas.dispatchEvent(new WheelEvent('wheel', {
+                    deltaY: dy < 0 ? 100 : -100,
+                    clientX: Math.round(cursorX),
+                    clientY: Math.round(cursorY),
+                    bubbles: true,
+                    cancelable: true,
+                }));
+                lastTwoFingerY = midY;
+                totalMove += Math.abs(dy);
+            }
+        }
+    }, { passive: false });
+
+    touchpad.addEventListener('touchend', (e: TouchEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.touches.length === 0) {
+            const dt = performance.now() - touchStartTime;
+            if (maxFingers === 1 && totalMove < 12 && dt < 280) {
+                triggerClick(0, cursorX, cursorY, 100);
+            } else if (maxFingers >= 2 && totalMove < 20 && dt < 350) {
+                triggerClick(2, cursorX, cursorY, 120);
+            }
+            activeTouchId = null;
+            maxFingers = 0;
+        }
+    }, { passive: false });
 
     let ctrlLocked = false;
     const setCtrlState = (pressed: boolean) => {
@@ -80,30 +202,17 @@ function initTouchToolbar() {
         toolbar.classList.toggle('collapsed');
     });
 
+    mouseBtn.addEventListener('click', () => {
+        window.shell?.resumeAudioContext();
+        setMouseMode(!mouseMode);
+    });
+
     rclickBtn.addEventListener('click', () => {
         window.shell?.resumeAudioContext();
-        const canvas = $('#canvas') as HTMLCanvasElement;
         const rect = canvas.getBoundingClientRect();
-        const clientX = Math.round(rect.left + rect.width / 2);
-        const clientY = Math.round(rect.top + rect.height / 2);
-        canvas.dispatchEvent(new MouseEvent('mousedown', {
-            button: 2,
-            buttons: 2,
-            clientX,
-            clientY,
-            bubbles: true,
-            cancelable: true,
-        }));
-        setTimeout(() => {
-            canvas.dispatchEvent(new MouseEvent('mouseup', {
-                button: 2,
-                buttons: 0,
-                clientX,
-                clientY,
-                bubbles: true,
-                cancelable: true,
-            }));
-        }, 60);
+        const x = mouseMode ? cursorX : rect.left + rect.width / 2;
+        const y = mouseMode ? cursorY : rect.top + rect.height / 2;
+        triggerClick(2, x, y, 120);
     });
 
     ctrlBtn.addEventListener('click', () => {

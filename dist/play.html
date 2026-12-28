@@ -17,9 +17,17 @@
       <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()"></canvas>
     </div>
 
+    <div id="touchpad-overlay" hidden></div>
+    <div id="virtual-cursor" hidden>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 2L19 12.5L11.5 14L8.5 21L3 2Z" fill="#ffffff" stroke="#111111" stroke-width="1.8" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
     <div id="touch-toolbar" hidden>
       <button id="toolbar-toggle" type="button" title="展开/收起快捷栏" aria-label="展开或收起快捷栏">⚙</button>
       <div class="toolbar-actions">
+        <button id="btn-mouse" type="button" title="开关虚拟鼠标触控板模式">鼠标</button>
         <button id="btn-rclick" type="button" title="模拟鼠标右键">右键</button>
         <button id="btn-ctrl" type="button" title="开关 Ctrl 快进">快进</button>
         <button id="btn-menu" type="button" title="打开系统菜单">菜单</button>
