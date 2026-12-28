@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sengoku-rance-pwa-v2';
+const CACHE_NAME = 'sengoku-rance-pwa-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -20,7 +20,9 @@ async function buildIsolatedResponse(response) {
   headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
   headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
-  // Avoid Safari/WebKit ReadableStream tee/clone bug by buffering bytes cleanly.
+  // Avoid Safari/WebKit stream-clone and content-length mismatch bugs.
+  headers.delete('Content-Encoding');
+  headers.delete('Content-Length');
   const body = await response.arrayBuffer();
   return new Response(body, {
     status: response.status,
@@ -56,6 +58,31 @@ async function serveOpfsManual(relativePath) {
   }
 }
 
+function isCacheFirstAsset(pathname) {
+  return pathname.endsWith('.wasm') ||
+    pathname.endsWith('.otf') ||
+    pathname.endsWith('.ttf') ||
+    pathname.includes('/fonts/') ||
+    pathname.includes('/lib/');
+}
+
+async function fetchAndCache(req) {
+  const fetchReq = req.mode === 'navigate'
+    ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : new Request(req.url, { credentials: 'same-origin' });
+  const networkResponse = await fetch(fetchReq);
+  const isolated = await buildIsolatedResponse(networkResponse);
+  if (isolated && isolated.ok) {
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(req.url, isolated.clone());
+    } catch (cacheErr) {
+      console.warn('Cache put skipped:', cacheErr);
+    }
+  }
+  return isolated;
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -72,23 +99,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Cache-first for large static assets (WASM, fonts, CSS libs) so subsequent launches are instant.
+  if (isCacheFirstAsset(url.pathname)) {
+    event.respondWith(
+      (async () => {
+        const cached = await caches.match(req.url);
+        if (cached) {
+          return buildIsolatedResponse(cached);
+        }
+        try {
+          return await fetchAndCache(req);
+        } catch (err) {
+          console.error('SW asset fetch failed:', req.url, err);
+          return new Response('Network error', { status: 503, statusText: 'Service Unavailable' });
+        }
+      })()
+    );
+    return;
+  }
+
+  // Network-first for HTML/JS/CSS with offline cache fallback.
   event.respondWith(
     (async () => {
       try {
-        const fetchReq = req.mode === 'navigate'
-          ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })
-          : new Request(req.url, { credentials: 'same-origin' });
-        const networkResponse = await fetch(fetchReq);
-        const isolated = await buildIsolatedResponse(networkResponse);
-        if (isolated && isolated.ok) {
-          try {
-            const cache = await caches.open(CACHE_NAME);
-            await cache.put(req.url, isolated.clone());
-          } catch (cacheErr) {
-            console.warn('Cache put skipped:', cacheErr);
-          }
-        }
-        return isolated;
+        return await fetchAndCache(req);
       } catch (err) {
         const cached = await caches.match(req.url) || await caches.match(req);
         if (cached) {

@@ -123,6 +123,11 @@ function initTouchToolbar() {
     });
 }
 
+function setStatus(msg: string) {
+    const el = document.getElementById('loading-status');
+    if (el) el.textContent = msg;
+}
+
 if (localStorage.getItem('installed') !== 'true') {
     const url = new URL(location.href);
     if (url.searchParams.get('pwa')) {
@@ -133,14 +138,21 @@ if (localStorage.getItem('installed') !== 'true') {
         addToast(dictionary.no_game_installed, 'error');
         gtag('event', 'GameNotInstalled');
     }
-    $('#spinner').remove();
+    $('#loading-overlay')?.remove();
+    $('#spinner')?.remove();
 } else {
+    setStatus('1/4 正在初始化运行环境 (COOP/COEP)…');
     const ready = await ensureCrossOriginIsolated();
-    if (ready || sessionStorage.getItem('coi_reloaded') === '1') {
+    if (ready) {
         sessionStorage.removeItem('coi_reloaded');
         window.shell = await Shell.create();
         initTouchToolbar();
         persistStorage();
+    } else if (sessionStorage.getItem('coi_reloaded') === '1') {
+        sessionStorage.removeItem('coi_reloaded');
+        $('#loading-overlay')?.remove();
+        $('#spinner')?.remove();
+        addToast('浏览器未启用跨源隔离 (crossOriginIsolated=false)，请上滑彻底关闭后重新打开图标。', 'error');
     }
 }
 

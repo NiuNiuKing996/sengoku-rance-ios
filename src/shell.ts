@@ -85,6 +85,11 @@ async function readGameConfig(): Promise<{ encoding: GameEncoding, rc: Map<strin
     return { encoding, rc };
 }
 
+function setLoadingStatus(msg: string) {
+    const el = document.getElementById('loading-status');
+    if (el) el.textContent = msg;
+}
+
 export class Shell {
     private audio = new Audio();
     input = new InputString();
@@ -94,11 +99,14 @@ export class Shell {
 
     static async create(): Promise<Shell> {
         document.documentElement.setAttribute('data-theme', 'dark');
+        setLoadingStatus('2/4 正在加载引擎 (xsystem4.wasm，首次约 4MB)…');
         let shell: Shell;
         await create_xsystem4(async (module) => {
             shell = new Shell(module);
             (module as any).shell = shell;  // Enable C code to access this object.
             await shell.loadFonts();
+            setLoadingStatus('4/4 正在启动《战国兰斯》…');
+            $('#loading-overlay')?.remove();
             $('#spinner')?.remove();
             window.onbeforeunload = (e: BeforeUnloadEvent) => e.returnValue = 'Any unsaved progress will be lost.';
         });
@@ -107,18 +115,25 @@ export class Shell {
 
     private async loadFonts() {
         const { encoding, rc } = await readGameConfig();
-        let fonts;
+        let fonts: Record<string, string>;
         if (encoding === 'gbk') {
             this.m.arguments!.push('--encoding', 'gbk');
             fonts = { gothic: 'fonts/NotoSansSC-Regular-GBK.otf', mincho: 'fonts/NotoSerifSC-Regular-GBK.otf' };
+            setLoadingStatus('3/4 正在加载简体中文字体（首次约 15MB，之后秒开）…');
         } else {
             fonts = { gothic: 'fonts/VL-Gothic-Regular-SJIS.ttf', mincho: 'fonts/HanaMinA-SJIS.ttf' };
+            setLoadingStatus('3/4 正在加载日文字体…');
         }
-        for (const [type, font] of Object.entries(fonts)) {
-            // Command-line options override .xsys4rc, so don't pass fonts that .xsys4rc sets.
-            if (rc.has(`font-${type}`)) continue;
+        const entries = Object.entries(fonts).filter(([type]) => !rc.has(`font-${type}`));
+        const results = await Promise.all(entries.map(async ([type, font]) => {
             const resp = await fetch(font);
+            if (!resp.ok) {
+                throw new Error(`字体下载失败 (${resp.status}): ${font}`);
+            }
             const buffer = new Uint8Array(await resp.arrayBuffer());
+            return { type, font, buffer };
+        }));
+        for (const { type, font, buffer } of results) {
             this.fonts.push({ path: font, file: buffer });
             this.m.arguments!.push(`--font-${type}`, font);
         }
