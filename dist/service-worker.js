@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sengoku-rance-pwa-v5';
+const CACHE_NAME = 'sengoku-rance-pwa-v6';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

@@ -116,7 +116,23 @@ for (const config of configs) {
     }
 }
 
+async function patchXsystem4WorkerGlobals() {
+    const xsysPath = 'dist/xsystem4.js';
+    const marker = '/* xsystem4-worker-dialog-polyfill */';
+    const polyfill = `${marker}\nif(typeof globalThis.alert==="undefined"){globalThis.alert=(m)=>{console.warn("[xsystem4 alert]",m);};}\nif(typeof globalThis.confirm==="undefined"){globalThis.confirm=()=>true;}\nif(typeof globalThis.prompt==="undefined"){globalThis.prompt=(_m,d)=>d??"";}\n`;
+    try {
+        const content = await fsPromises.readFile(xsysPath, 'utf8');
+        if (!content.startsWith(marker)) {
+            await fsPromises.writeFile(xsysPath, polyfill + content, 'utf8');
+            console.log('Patched dist/xsystem4.js with Worker alert/confirm/prompt polyfill');
+        }
+    } catch (e) {
+        // dist/xsystem4.js may not exist during frontend-only local builds.
+    }
+}
+
 await fsPromises.mkdir('dist/lib', { recursive: true });
 await fsPromises.mkdir('dist/fonts', { recursive: true });
 await installExternalModules();
 await buildFontSubset();
+await patchXsystem4WorkerGlobals();
