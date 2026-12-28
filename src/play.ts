@@ -43,34 +43,65 @@ async function ensureCrossOriginIsolated(): Promise<boolean> {
     return window.crossOriginIsolated;
 }
 
-function initTouchToolbar() {
-    const toolbar = $('#touch-toolbar');
-    const toggleBtn = $('#toolbar-toggle');
+function initTouchHUD() {
+    const hideBtn = $('#btn-hide-ui');
+    const railLeft = $('#rail-left');
+    const railRight = $('#rail-right');
     const mouseBtn = $('#btn-mouse');
+    const wheelUpBtn = $('#btn-wheel-up');
+    const wheelDownBtn = $('#btn-wheel-down');
+    const zoomBtn = $('#btn-zoom');
+    const zoomLabel = $('#zoom-label');
+    const menuBtn = $('#btn-menu');
+    const lclickBtn = $('#btn-lclick');
     const rclickBtn = $('#btn-rclick');
     const ctrlBtn = $('#btn-ctrl');
-    const menuBtn = $('#btn-menu');
     const touchpad = $('#touchpad-overlay');
     const cursorEl = $('#virtual-cursor');
-    if (!toolbar || !toggleBtn || !mouseBtn || !rclickBtn || !ctrlBtn || !menuBtn || !touchpad || !cursorEl) return;
+    const stageEl = $('#xsystem4');
+    const canvas = $('#canvas') as HTMLCanvasElement;
 
-    toolbar.hidden = false;
-
-    // Prevent touch/pointer events on the toolbar from leaking to the SDL canvas.
-    for (const evtName of ['touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'pointerdown', 'pointerup']) {
-        toolbar.addEventListener(evtName, (e) => e.stopPropagation());
+    if (!hideBtn || !railLeft || !railRight || !mouseBtn || !wheelUpBtn || !wheelDownBtn ||
+        !zoomBtn || !zoomLabel || !menuBtn || !lclickBtn || !rclickBtn || !ctrlBtn ||
+        !touchpad || !cursorEl || !stageEl || !canvas) {
+        return;
     }
 
-    const canvas = $('#canvas') as HTMLCanvasElement;
-    let mouseMode = localStorage.getItem('xsystem4_mouse_mode') === '1';
+    hideBtn.hidden = false;
+    railLeft.hidden = false;
+    railRight.hidden = false;
+
+    // Prevent HUD touch/pointer events from leaking to the SDL canvas underneath.
+    for (const hudEl of [hideBtn, railLeft, railRight]) {
+        for (const evtName of ['touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'pointerdown', 'pointerup']) {
+            hudEl.addEventListener(evtName, (e) => e.stopPropagation());
+        }
+    }
+
+    // Default mouse mode ON for Sengoku Rance mobile convenience (user can toggle anytime).
+    const savedMouse = localStorage.getItem('xsystem4_mouse_mode');
+    let mouseMode = savedMouse === null ? true : savedMouse === '1';
     let cursorX = window.innerWidth / 2;
     let cursorY = window.innerHeight / 2;
 
+    const ZOOM_LEVELS = [1.0, 1.4, 1.8];
+    let zoomIndex = 0;
+    let currentZoom = 1.0;
+
     const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+    const applyZoom = (zoom: number) => {
+        currentZoom = clamp(zoom, 1.0, 2.2);
+        stageEl.style.transform = currentZoom > 1.01 ? `scale(${currentZoom.toFixed(2)})` : '';
+        zoomLabel.textContent = `${currentZoom.toFixed(1)}x`;
+        zoomBtn.classList.toggle('active', currentZoom > 1.01);
+    };
+
     const updateCursorEl = () => {
         cursorEl.style.left = `${Math.round(cursorX)}px`;
         cursorEl.style.top = `${Math.round(cursorY)}px`;
     };
+
     const dispatchMouse = (type: string, button: number, buttons: number, x: number, y: number) => {
         canvas.dispatchEvent(new MouseEvent(type, {
             button,
@@ -81,6 +112,7 @@ function initTouchToolbar() {
             cancelable: true,
         }));
     };
+
     const triggerClick = (button: number, x: number, y: number, holdMs = 120) => {
         const mask = button === 2 ? 2 : 1;
         dispatchMouse('mousemove', 0, 0, x, y);
@@ -88,6 +120,20 @@ function initTouchToolbar() {
         setTimeout(() => {
             dispatchMouse('mouseup', button, 0, x, y);
         }, holdMs);
+    };
+
+    const dispatchWheel = (deltaY: number) => {
+        window.shell?.resumeAudioContext();
+        const rect = canvas.getBoundingClientRect();
+        const x = mouseMode ? cursorX : rect.left + rect.width / 2;
+        const y = mouseMode ? cursorY : rect.top + rect.height / 2;
+        canvas.dispatchEvent(new WheelEvent('wheel', {
+            deltaY,
+            clientX: Math.round(x),
+            clientY: Math.round(y),
+            bubbles: true,
+            cancelable: true,
+        }));
     };
 
     const setMouseMode = (enabled: boolean) => {
@@ -106,14 +152,18 @@ function initTouchToolbar() {
     };
     setMouseMode(mouseMode);
 
-    // Virtual touchpad gesture recognizer
+    // Virtual touchpad gesture recognizer (drag=move, 1-finger tap=left click, 2-finger tap=right click, 2-finger pinch=zoom, 2-finger drag=wheel)
     let activeTouchId: number | null = null;
-    let startX = 0, startY = 0, lastX = 0, lastY = 0;
+    let lastX = 0, lastY = 0;
     let totalMove = 0;
     let touchStartTime = 0;
     let maxFingers = 0;
     let lastTwoFingerY = 0;
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1.0;
     const SENSITIVITY = 1.35;
+
+    const getTouchDist = (t1: Touch, t2: Touch) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
 
     touchpad.addEventListener('touchstart', (e: TouchEvent) => {
         e.preventDefault();
@@ -123,12 +173,14 @@ function initTouchToolbar() {
         if (e.touches.length === 1) {
             const t = e.touches[0];
             activeTouchId = t.identifier;
-            startX = lastX = t.clientX;
-            startY = lastY = t.clientY;
+            lastX = t.clientX;
+            lastY = t.clientY;
             totalMove = 0;
             touchStartTime = performance.now();
         } else if (e.touches.length === 2) {
             lastTwoFingerY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+            pinchStartZoom = currentZoom;
         }
     }, { passive: false });
 
@@ -149,16 +201,17 @@ function initTouchToolbar() {
             updateCursorEl();
             dispatchMouse('mousemove', 0, 0, cursorX, cursorY);
         } else if (e.touches.length === 2) {
+            const dist = getTouchDist(e.touches[0], e.touches[1]);
+            if (pinchStartDist > 20 && Math.abs(dist - pinchStartDist) > 25) {
+                const nextZoom = pinchStartZoom * (dist / pinchStartDist);
+                applyZoom(nextZoom);
+                totalMove += 30;
+                return;
+            }
             const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
             const dy = midY - lastTwoFingerY;
-            if (Math.abs(dy) > 18) {
-                canvas.dispatchEvent(new WheelEvent('wheel', {
-                    deltaY: dy < 0 ? 100 : -100,
-                    clientX: Math.round(cursorX),
-                    clientY: Math.round(cursorY),
-                    bubbles: true,
-                    cancelable: true,
-                }));
+            if (Math.abs(dy) > 20) {
+                dispatchWheel(dy < 0 ? 100 : -100);
                 lastTwoFingerY = midY;
                 totalMove += Math.abs(dy);
             }
@@ -177,9 +230,11 @@ function initTouchToolbar() {
             }
             activeTouchId = null;
             maxFingers = 0;
+            pinchStartDist = 0;
         }
     }, { passive: false });
 
+    // Ctrl fast-forward lock
     let ctrlLocked = false;
     const setCtrlState = (pressed: boolean) => {
         if (ctrlLocked === pressed) return;
@@ -198,13 +253,29 @@ function initTouchToolbar() {
         window.dispatchEvent(evt);
     };
 
-    toggleBtn.addEventListener('click', () => {
-        toolbar.classList.toggle('collapsed');
+    hideBtn.addEventListener('click', () => {
+        document.body.classList.toggle('hud-hidden');
     });
 
     mouseBtn.addEventListener('click', () => {
         window.shell?.resumeAudioContext();
         setMouseMode(!mouseMode);
+    });
+
+    wheelUpBtn.addEventListener('click', () => dispatchWheel(-120));
+    wheelDownBtn.addEventListener('click', () => dispatchWheel(120));
+
+    zoomBtn.addEventListener('click', () => {
+        zoomIndex = (zoomIndex + 1) % ZOOM_LEVELS.length;
+        applyZoom(ZOOM_LEVELS[zoomIndex]);
+    });
+
+    lclickBtn.addEventListener('click', () => {
+        window.shell?.resumeAudioContext();
+        const rect = canvas.getBoundingClientRect();
+        const x = mouseMode ? cursorX : rect.left + rect.width / 2;
+        const y = mouseMode ? cursorY : rect.top + rect.height / 2;
+        triggerClick(0, x, y, 100);
     });
 
     rclickBtn.addEventListener('click', () => {
@@ -240,8 +311,6 @@ function setStatus(msg: string) {
 if (localStorage.getItem('installed') !== 'true') {
     const url = new URL(location.href);
     if (url.searchParams.get('pwa')) {
-        // The user has just added the PWA to the home screen.
-        // Continue the installation process.
         location.href = './install.html' + url.hash;
     } else {
         addToast(dictionary.no_game_installed, 'error');
@@ -255,7 +324,7 @@ if (localStorage.getItem('installed') !== 'true') {
     if (ready) {
         sessionStorage.removeItem('coi_reloaded');
         window.shell = await Shell.create();
-        initTouchToolbar();
+        initTouchHUD();
         persistStorage();
     } else if (sessionStorage.getItem('coi_reloaded') === '1') {
         sessionStorage.removeItem('coi_reloaded');

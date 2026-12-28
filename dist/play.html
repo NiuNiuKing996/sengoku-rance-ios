@@ -2,8 +2,8 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="color-scheme" content="dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="stylesheet" href="lib/pico.min.css">
@@ -13,35 +13,70 @@
   </head>
   <body>
 
-    <div id="xsystem4">
-      <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+    <div id="stage-viewport">
+      <div id="xsystem4">
+        <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+      </div>
     </div>
 
     <div id="touchpad-overlay" hidden></div>
     <div id="virtual-cursor" hidden>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M3 2L19 12.5L11.5 14L8.5 21L3 2Z" fill="#ffffff" stroke="#111111" stroke-width="1.8" stroke-linejoin="round"/>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 2L19 12.5L11.5 14L8.5 21L3 2Z" fill="#fff7e6" stroke="#1b0e0e" stroke-width="2" stroke-linejoin="round"/>
       </svg>
     </div>
 
-    <div id="touch-toolbar" hidden>
-      <button id="toolbar-toggle" type="button" title="展开/收起快捷栏" aria-label="展开或收起快捷栏">⚙</button>
-      <div class="toolbar-actions">
-        <button id="btn-mouse" type="button" title="开关虚拟鼠标触控板模式">鼠标</button>
-        <button id="btn-rclick" type="button" title="模拟鼠标右键">右键</button>
-        <button id="btn-ctrl" type="button" title="开关 Ctrl 快进">快进</button>
-        <button id="btn-menu" type="button" title="打开系统菜单">菜单</button>
-      </div>
+    <!-- Corner HUD toggle button (always accessible) -->
+    <button id="btn-hide-ui" type="button" hidden title="显示/隐藏操控栏" aria-label="显示或隐藏操控栏">👁</button>
+
+    <!-- Left side rail (landscape black bar / portrait bottom-left) -->
+    <div id="rail-left" class="hud-rail" hidden>
+      <button id="btn-mouse" type="button" class="hud-btn" title="虚拟鼠标触控板模式">
+        <span class="hud-icon">🖱</span>
+        <span class="hud-label">鼠标</span>
+      </button>
+      <button id="btn-wheel-up" type="button" class="hud-btn" title="滚轮向上">
+        <span class="hud-icon">▲</span>
+        <span class="hud-label">上滑</span>
+      </button>
+      <button id="btn-wheel-down" type="button" class="hud-btn" title="滚轮向下">
+        <span class="hud-icon">▼</span>
+        <span class="hud-label">下滑</span>
+      </button>
+      <button id="btn-zoom" type="button" class="hud-btn" title="画面缩放 (1.0x / 1.4x / 1.8x)">
+        <span class="hud-icon">🔍</span>
+        <span class="hud-label" id="zoom-label">1.0x</span>
+      </button>
+      <button id="btn-menu" type="button" class="hud-btn" title="系统菜单与存档">
+        <span class="hud-icon">☰</span>
+        <span class="hud-label">菜单</span>
+      </button>
+    </div>
+
+    <!-- Right side rail (landscape black bar / portrait bottom-right) -->
+    <div id="rail-right" class="hud-rail" hidden>
+      <button id="btn-lclick" type="button" class="hud-btn hud-btn-primary" title="鼠标左键确认">
+        <span class="hud-icon">●</span>
+        <span class="hud-label">左键</span>
+      </button>
+      <button id="btn-rclick" type="button" class="hud-btn hud-btn-accent" title="鼠标右键取消/返回">
+        <span class="hud-icon">↩</span>
+        <span class="hud-label">右键</span>
+      </button>
+      <button id="btn-ctrl" type="button" class="hud-btn" title="锁定/关闭 Ctrl 快进">
+        <span class="hud-icon">⏩</span>
+        <span class="hud-label">快进</span>
+      </button>
     </div>
 
     <div id="loading-overlay">
+      <div class="loading-crest">戦国</div>
       <div id="spinner" aria-busy="true"></div>
       <div id="loading-status">正在初始化…</div>
     </div>
 
     <div id="mute-indicator" hidden>
-      <!-- https://tabler.io/icons/icon/volume-off -->
-      <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-volume-off">
+      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path stroke="none" d="M0 0h24v24H0z" fill="none" />
         <path d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602a5 5 0 0 1 -.535 .464" />
         <path d="M17.7 5a9 9 0 0 1 2.362 11.086m-1.676 2.299a9 9 0 0 1 -.686 .615" />
@@ -61,10 +96,10 @@
     </dialog>
 
     <dialog id="system-menu">
-      <article>
+      <article class="sengoku-dialog">
         <header>
           <button id="system-menu-close" aria-label="关闭" rel="prev"></button>
-          <p><strong>系统菜单</strong></p>
+          <p><strong>⚔ 战国兰斯 · 系统菜单</strong></p>
         </header>
         <h5>游戏设置</h5>
         <section class="grid">

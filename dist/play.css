@@ -1,20 +1,50 @@
-body {
+:root {
+    --sg-bg: #08070a;
+    --sg-glass: rgba(20, 14, 18, 0.72);
+    --sg-border: rgba(235, 196, 120, 0.28);
+    --sg-gold: #e8c27a;
+    --sg-crimson: #c0392b;
+    --sg-crimson-glow: rgba(192, 57, 43, 0.55);
+    --sg-text: #f7efe2;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
     overflow: hidden;
     touch-action: none;
-    background-color: #000;
+    background-color: var(--sg-bg);
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+#stage-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #141016 0%, #060507 100%);
+}
+
+#xsystem4 {
+    width: 100%;
+    height: 100dvh;
+    transform-origin: center center;
+    transition: transform 0.14s ease-out;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 /* the canvas *must not* have any border or padding, or mouse coords will be wrong */
 canvas.emscripten {
+    display: block;
     border: 0px none;
     width: 100%;
     height: 100dvh;
-}
-
-#xsystem4 {
-    /* Disables long-press text selection */
-    user-select: none;
-    -webkit-user-select: none;
 }
 
 #touchpad-overlay {
@@ -31,75 +61,168 @@ canvas.emscripten {
     position: fixed;
     top: 0;
     left: 0;
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     z-index: 850;
     pointer-events: none;
     transform: translate(-3px, -2px);
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85));
 }
 
-/* Floating touch quick toolbar for iPhone / iPad */
-#touch-toolbar {
+/* Corner hide/show HUD toggle */
+#btn-hide-ui {
     position: fixed;
-    top: max(0.6rem, env(safe-area-inset-top));
-    left: max(0.6rem, env(safe-area-inset-left));
-    z-index: 900;
+    top: max(0.45rem, env(safe-area-inset-top));
+    left: max(0.45rem, env(safe-area-inset-left));
+    z-index: 950;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    border: 1px solid var(--sg-border);
+    background: var(--sg-glass);
+    color: var(--sg-gold);
+    font-size: 0.95rem;
+    line-height: 1;
     display: flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.25rem;
-    border-radius: 999px;
-    background: rgba(20, 24, 34, 0.58);
+    justify-content: center;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: manipulation;
-}
-
-#touch-toolbar .toolbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-}
-
-#touch-toolbar.collapsed .toolbar-actions {
-    display: none;
-}
-
-#touch-toolbar button {
-    margin: 0;
-    padding: 0.32rem 0.65rem;
-    font-size: 0.8rem;
-    line-height: 1.2;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.12);
-    color: #f3f6fb;
-    width: auto;
-    min-height: 2rem;
+    opacity: 0.72;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
 
-#touch-toolbar button#toolbar-toggle {
-    padding: 0.32rem 0.52rem;
-    font-size: 0.9rem;
+#btn-hide-ui:active {
+    opacity: 1;
+    transform: scale(0.94);
 }
 
-#touch-toolbar button:active {
-    background: rgba(255, 255, 255, 0.28);
+/* Side rail HUD (Landscape: left & right black bars) */
+.hud-rail {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.45rem 0.35rem;
+    border-radius: 1rem;
+    background: var(--sg-glass);
+    border: 1px solid var(--sg-border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    touch-action: manipulation;
 }
 
-#touch-toolbar button.active {
-    background: #e67e22;
-    border-color: #f39c12;
+#rail-left {
+    left: max(0.45rem, env(safe-area-inset-left));
+}
+
+#rail-right {
+    right: max(0.45rem, env(safe-area-inset-right));
+}
+
+body.hud-hidden .hud-rail {
+    display: none !important;
+}
+
+.hud-btn {
+    margin: 0;
+    padding: 0.35rem 0.3rem;
+    min-width: 3.1rem;
+    min-height: 2.9rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--sg-text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.12rem;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.hud-btn .hud-icon {
+    font-size: 0.95rem;
+    line-height: 1;
+}
+
+.hud-btn .hud-label {
+    font-size: 0.65rem;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+    opacity: 0.92;
+}
+
+.hud-btn:active {
+    transform: scale(0.92);
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.hud-btn-primary {
+    min-height: 3.7rem;
+    background: linear-gradient(160deg, rgba(232, 194, 122, 0.28), rgba(184, 134, 48, 0.18));
+    border-color: rgba(232, 194, 122, 0.52);
+    color: #fff6e0;
+}
+
+.hud-btn-accent {
+    min-height: 3.7rem;
+    background: linear-gradient(160deg, rgba(192, 57, 43, 0.34), rgba(130, 28, 20, 0.24));
+    border-color: rgba(231, 76, 60, 0.55);
+    color: #ffe9e6;
+}
+
+.hud-btn.active {
+    background: linear-gradient(160deg, #d35400, #c0392b);
+    border-color: var(--sg-gold);
     color: #fff;
-    font-weight: 600;
+    box-shadow: 0 0 12px var(--sg-crimson-glow);
 }
 
+/* Portrait mode: dock rails neatly at the bottom so they don't cover narrow screens */
+@media (orientation: portrait) {
+    .hud-rail {
+        top: auto;
+        bottom: max(0.6rem, env(safe-area-inset-bottom));
+        transform: none;
+        flex-direction: row;
+        gap: 0.35rem;
+        padding: 0.35rem;
+    }
+
+    #rail-left {
+        left: 0.45rem;
+        bottom: calc(max(0.6rem, env(safe-area-inset-bottom)) + 3.6rem);
+    }
+
+    #rail-right {
+        right: 0.45rem;
+        left: 0.45rem;
+        justify-content: space-around;
+    }
+
+    .hud-btn {
+        min-width: 2.8rem;
+        min-height: 2.5rem;
+        flex: 1;
+    }
+
+    .hud-btn-primary,
+    .hud-btn-accent {
+        min-height: 2.7rem;
+    }
+}
+
+/* Sengoku Loading Overlay */
 #loading-overlay {
     position: fixed;
     top: 50%;
@@ -109,12 +232,25 @@ canvas.emscripten {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.85rem;
     text-align: center;
-    color: #d8dee9;
-    font-size: 0.9rem;
-    padding: 0 1.5rem;
-    max-width: 90vw;
+    color: var(--sg-text);
+    padding: 1.4rem 1.8rem;
+    border-radius: 1rem;
+    background: rgba(16, 12, 16, 0.82);
+    border: 1px solid var(--sg-border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    max-width: 88vw;
+}
+
+.loading-crest {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0.25em;
+    padding-left: 0.25em;
+    color: var(--sg-gold);
+    text-shadow: 0 0 16px rgba(192, 57, 43, 0.7);
 }
 
 #spinner {
@@ -123,28 +259,31 @@ canvas.emscripten {
 }
 
 #loading-status {
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(247, 239, 226, 0.88);
     font-size: 0.85rem;
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
 #mute-indicator {
-    position: absolute;
-    top: max(1rem, env(safe-area-inset-top));
-    right: max(1rem, env(safe-area-inset-right));
-    z-index: 1000;
-    padding: 0.5rem;
-    color: #d44;
-    background-color: rgba(82, 95, 122, 0.5);
-    border-radius: 0.5rem;
+    position: fixed;
+    top: max(0.5rem, env(safe-area-inset-top));
+    right: max(0.5rem, env(safe-area-inset-right));
+    z-index: 950;
+    padding: 0.35rem;
+    color: #ff6b6b;
+    background-color: var(--sg-glass);
+    border: 1px solid rgba(255, 107, 107, 0.4);
+    border-radius: 0.6rem;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
 }
 
 .toast-container {
     position: fixed;
-    bottom: 2rem;
-    left: 2rem;
-    right: 2rem;
-    z-index: 500;
+    bottom: 1.5rem;
+    left: 1.5rem;
+    right: 1.5rem;
+    z-index: 1100;
 }
 
 .toast {
@@ -170,12 +309,17 @@ canvas.emscripten {
 @keyframes slide-down {
     0% {
       opacity: 0;
-      transform: translateY(-2rem);
+      transform: translateY(-1.5rem);
     }
     100% {
       opacity: 1;
       transform: translateY(0);
     }
+}
+
+.sengoku-dialog {
+    border: 1px solid var(--sg-border);
+    background: #141117;
 }
 
 #system-menu {
@@ -193,7 +337,6 @@ canvas.emscripten {
     margin: 0;
     padding: 0;
     cursor: default;
-    /* The game draws its own caret sprite at the input position. */
     caret-color: transparent;
     outline: none;
 }
