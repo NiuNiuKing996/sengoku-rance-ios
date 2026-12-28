@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="stylesheet" href="lib/pico.min.css">
+    <link rel="stylesheet" href="play.css">
+    <title>战国兰斯 - XSystem4 iOS</title>
+    <script>window.gtag = function(){};</script>
+  </head>
+  <body>
+
+    <div id="xsystem4">
+      <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+    </div>
+
+    <div id="touch-toolbar" hidden>
+      <button id="toolbar-toggle" type="button" title="展开/收起快捷栏" aria-label="展开或收起快捷栏">⚙</button>
+      <div class="toolbar-actions">
+        <button id="btn-rclick" type="button" title="模拟鼠标右键">右键</button>
+        <button id="btn-ctrl" type="button" title="开关 Ctrl 快进">快进</button>
+        <button id="btn-menu" type="button" title="打开系统菜单">菜单</button>
+      </div>
+    </div>
+
+    <div id="spinner" aria-busy="true"></div>
+
+    <div id="mute-indicator" hidden>
+      <!-- https://tabler.io/icons/icon/volume-off -->
+      <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-volume-off">
+        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+        <path d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602a5 5 0 0 1 -.535 .464" />
+        <path d="M17.7 5a9 9 0 0 1 2.362 11.086m-1.676 2.299a9 9 0 0 1 -.686 .615" />
+        <path d="M9.069 5.054l.431 -.554a.8 .8 0 0 1 1.5 .5v2m0 4v8a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l1.294 -1.664" />
+        <path d="M3 3l18 18" />
+      </svg>
+    </div>
+
+    <dialog id="manual-viewer">
+      <article>
+        <header>
+          <button id="manual-viewer-close" aria-label="关闭" rel="prev"></button>
+          <p><strong>游戏手册</strong></p>
+        </header>
+        <iframe id="manual-iframe" src="about:blank"></iframe>
+      </article>
+    </dialog>
+
+    <dialog id="system-menu">
+      <article>
+        <header>
+          <button id="system-menu-close" aria-label="关闭" rel="prev"></button>
+          <p><strong>系统菜单</strong></p>
+        </header>
+        <h5>游戏设置</h5>
+        <section class="grid">
+          <label>
+            <input type="checkbox" id="msgskip" />跳过已读对话
+          </label>
+        </section>
+        <h5>文字编码与字体（乱码时切换）</h5>
+        <section>
+          <select id="encoding-select">
+            <option value="auto">自动检测（推荐）</option>
+            <option value="gbk">强制简体中文（GBK + 思源中文字体）</option>
+            <option value="sjis">强制日文原版（Shift-JIS）</option>
+          </select>
+        </section>
+        <h5>存档管理（防丢档）</h5>
+        <div class="grid">
+          <button id="export-save">导出存档 ZIP</button>
+          <button id="import-save" class="secondary">从 ZIP 恢复存档</button>
+        </div>
+        <h5>重置</h5>
+        <section class="grid">
+          <button id="restart-game" class="outline">重新启动游戏</button>
+        </section>
+      </article>
+    </dialog>
+
+    <div class="toast-container"></div>
+
+    <script type="module" src="play.js"></script>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="lib/pico.min.css">
+    <link rel="stylesheet" href="index.css">
+    <title>安装游戏 - 战国兰斯 iOS</title>
+    <script>window.gtag = function(){};</script>
+  </head>
+  <body>
+    <header id="navbar" data-theme="dark">
+      <div class="container">
+        <nav>
+          <ul>
+            <li><strong>战国兰斯 iOS 安装器</strong></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <div class="container">
+
+      <div id="installer">
+        <h3>解压游戏文件</h3>
+        <section>
+          <p>请再次选择「<span id="title"></span>」的 ZIP 压缩包以完成本地解压安装（解压过程中请保持屏幕常亮，不要切到后台）。</p>
+          <input type="file" id="file-picker" accept=".zip,application/zip" />
+        </section>
+      </div>
+
+      <div id="installing" hidden>
+        <progress id="progress" value="0"></progress>
+        <p id="message">正在解压安装… <span id="percentages"></span></p>
+        <p><small id="filename"></small></p>
+      </div>
+
+      <div id="game-start" hidden>
+        <a role="button" href="play.html">开始游戏</a>
+      </div>
+
+    </div>
+
+    <div class="toast-container"></div>
+
+    <script type="module" src="install.js"></script>
+  </body>
+</html>

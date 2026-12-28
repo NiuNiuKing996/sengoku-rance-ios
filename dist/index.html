@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="lib/pico.min.css">
+    <link rel="stylesheet" href="index.css">
+    <title>战国兰斯 iOS 安装器 (XSystem4 PWA)</title>
+    <script>window.gtag = function(){};</script>
+  </head>
+  <body>
+    <header id="navbar" data-theme="dark">
+      <div class="container">
+        <nav>
+          <ul>
+            <li><strong>战国兰斯 iOS 安装器</strong></li>
+          </ul>
+          <ul id="loader-toolbar">
+            <li><small>基于 xsystem4 开源引擎</small></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <div class="container">
+      <div id="introduction">
+        <p>将你在 Steam 购买的 <strong>《战国兰斯》（Steam 中文版 / 原版）</strong> 以及其他 AliceSoft System 4 游戏安装到 iPhone / iPad 主屏幕，免签名、永不过期、离线全屏运行。</p>
+      </div>
+
+      <article id="in-app-browser-warning" hidden>
+        <h3>请使用 iPhone 自带的 Safari 浏览器打开</h3>
+        <p>
+          检测到当前处于微信、QQ 或其他 App 的内置浏览器中，无法将游戏添加到主屏幕。
+        </p>
+        <p>
+          请点击右上角菜单选择「在默认浏览器（Safari）中打开」，或点击下方按钮复制网址后粘贴到 Safari 访问。
+        </p>
+        <p>
+          <button id="copy-url">复制当前网址</button>
+        </p>
+      </article>
+
+      <div id="installer">
+        <section>
+          <h3>Steam 中文版《战国兰斯》安装步骤</h3>
+          <ol>
+            <li><strong>在电脑上打包游戏文件夹</strong>：打开 Steam → 右键《战国兰斯》→「管理」→「浏览本地文件」→ 将整个游戏文件夹压缩为一个 <code>.zip</code> 文件（确保里面包含 <code>System40.ini</code>）。</li>
+            <li><strong>传到 iPhone / iPad</strong>：通过 iCloud 云盘、QQ/微信文件传输助手（保存到「文件」App）、百度网盘或数据线，把该 <code>.zip</code> 文件存到手机的「文件」App 中。</li>
+            <li><strong>在 iPhone Safari 中导入</strong>：用 Safari 打开本页面，点击下方「选择文件」按钮选中刚才的 <code>.zip</code> 文件。</li>
+            <li><strong>添加到主屏幕</strong>：弹窗出现后，点击 Safari 底部（或右上角）的分享按钮 →「添加到主屏幕」→「添加」。</li>
+            <li><strong>完成解压</strong>：回到桌面点击新生成的游戏图标，按提示再选一次同一个 <code>.zip</code> 文件等待解压完成，即可离线游玩！</li>
+          </ol>
+          <input type="file" id="file-picker" accept=".zip,application/zip" />
+        </section>
+
+        <section>
+          <h3>手机触屏操作说明</h3>
+          <p>进入游戏后，左上角提供可折叠的 <strong>悬浮快捷栏</strong>（齿轮图标可展开/收起），同时保留原生手势：</p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">操作方式</th>
+                <th scope="col">对应功能</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>点击画面</td>
+                <td>鼠标左键</td>
+              </tr>
+              <tr>
+                <td>点击悬浮栏「右键」或画面外黑边</td>
+                <td>鼠标右键（取消 / 返回）</td>
+              </tr>
+              <tr>
+                <td>点击悬浮栏「快进」或长按画面</td>
+                <td>Ctrl 键快进（悬浮按钮可锁定开关）</td>
+              </tr>
+              <tr>
+                <td>点击悬浮栏「菜单」或长按画面外黑边</td>
+                <td>打开系统菜单（导出/导入存档、切换编码、重启）</td>
+              </tr>
+              <tr>
+                <td>双指上下滑动</td>
+                <td>鼠标滚轮</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section>
+          <h3>Steam 中文版字体与防丢档提示</h3>
+          <ul>
+            <li><strong>中文字体</strong>：本安装器已内置简体中文 GBK 思源字体，会自动识别 Steam 中文版。如果遇到乱码，点击左上角「菜单」将文字编码切换为「强制简体中文（GBK）」并刷新即可。</li>
+            <li><strong>存档备份</strong>：随时可在左上角「菜单」里点击「导出存档 ZIP」保存到 iCloud / 文件 App，防止误删桌面图标或系统清理缓存导致丢档。</li>
+            <li><strong>如何卸载</strong>：长按主屏幕上的游戏图标并选择「删除书签」，会同时清除游戏文件和本地存档。</li>
+          </ul>
+        </section>
+
+        <section>
+          <h3>使用须知</h3>
+          <ul>
+            <li>需要 iOS / iPadOS 17 及以上版本的 Safari 浏览器。</li>
+            <li>请使用你合法拥有的正版游戏文件，本站不包含任何游戏本体数据。</li>
+            <li>基于开源项目 <a href="https://github.com/nunuhara/xsystem4" target="_blank">xsystem4</a> 与 <a href="https://github.com/kichikuou/xsystem4-web" target="_blank">xsystem4-web</a> 构建，与 AliceSoft 官方无关。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+
+    <dialog id="add-to-home-screen">
+      <article>
+        <h2>添加到主屏幕</h2>
+        <p>
+          请点击 Safari 的分享按钮
+          <!-- https://tabler.io/icons/icon/share-2 -->
+          <svg id="share-button" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-share-2">
+            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+            <path d="M8 9h-1a2 2 0 0 0 -2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-8a2 2 0 0 0 -2 -2h-1" />
+            <path d="M12 14v-11" />
+            <path d="M9 6l3 -3l3 3" />
+          </svg>
+          ，选择 <strong>「添加到主屏幕」→「添加」</strong>，然后回到桌面点击新生成的游戏图标继续解压安装。
+        </p>
+        <p>
+          添加到主屏幕后，可以关闭当前 Safari 标签页。
+        </p>
+      </article>
+    </dialog>
+
+    <div class="toast-container"></div>
+
+    <script type="module" src="index.js"></script>
+  </body>
+</html>
